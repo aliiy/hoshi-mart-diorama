@@ -68,7 +68,8 @@ await page.waitForTimeout(1700);
 result.afterReset = await getState();
 await page.screenshot({ path: path.join(outDir, 'verify-home.png'), timeout: 90000 });
 
-// --- motion 1: automatic door opens then closes ---
+// --- motion 1: the guest causes the automatic door to open, then it closes ---
+await page.evaluate(() => window.__diorama.world.living.trigger());
 const opened = await page
   .waitForFunction(
     () => {

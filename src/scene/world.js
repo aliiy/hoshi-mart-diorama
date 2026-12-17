@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, smoothstep } from './core.js';
+import { clamp } from './core.js';
 import { createSky } from './sky.js';
 import { TIMES, sampleLook, normalizeHour, formatHour, presetAt } from './daylight.js';
 import { buildGround, groundHeightAt } from './ground.js';
@@ -13,6 +13,8 @@ import {
 } from './wet.js';
 import { createWetGround } from './wet_reflect.js';
 import { optimizeStaticScene } from './optimize.js';
+import { createLivingDirector } from './living_events.js';
+import { createPasserby } from './living_actor.js';
 
 export function buildWorld({ scene, camera, renderer, gradePass, bloomPass }) {
   scene.background = null;
@@ -167,6 +169,16 @@ export function buildWorld({ scene, camera, renderer, gradePass, bloomPass }) {
     }
   });
 
+  // Living events are created after batching so their moving silhouettes stay independent.
+  const livingDirector = createLivingDirector({ seed: 20261217 });
+  const passerby = createPasserby(scene);
+  let livingState = livingDirector.snapshot(0);
+  let liveStepCounter = 0;
+  let liveStepSurface = 'pavement';
+  let liveStepStrength = 0;
+  let lastUpdateTime = 0;
+  let steamActivity = 1;
+
   let currentHour = 22;
   let goalHour = 22;
   let autoTime = false;
@@ -319,6 +331,17 @@ export function buildWorld({ scene, camera, renderer, gradePass, bloomPass }) {
 
   function update(t, dt) {
     updateTime(dt);
+    lastUpdateTime = t;
+    livingState = livingDirector.snapshot(t);
+    const walk = passerby.update(t, dt, livingState, visual ? visual.rain : 1, pointScale);
+    if (walk.lastStep) {
+      liveStepCounter = walk.lastStep.counter;
+      liveStepSurface = walk.lastStep.surface;
+      liveStepStrength = walk.lastStep.strength;
+    }
+    steamActivity = 1 + livingState.interiorFocus * 0.65;
+    steam.setActivity?.(steamActivity);
+    rain.setGust?.(livingState.gust * (visual ? Math.min(1, visual.rain) : 1));
     sky.setAspect(camera.aspect);
     const halo = visual ? visual.halo : 1;
     const signLevel = visual ? visual.sign : 1;
@@ -361,18 +384,12 @@ export function buildWorld({ scene, camera, renderer, gradePass, bloomPass }) {
       if (v.halo) v.halo.material.opacity = (0.08 + 0.01 * Math.sin(t * 2.1 + i * 2.4)) * halo;
     });
 
-    /* automatic sliding doors */
-    const period = 14.8;
-    let tau = (t + 2.3) % period;
-    let e = 0;
-    if (tau >= 5.9 && tau < 6.9) e = smoothstep(5.9, 6.9, tau);
-    else if (tau >= 6.9 && tau < 9.1) e = 1;
-    else if (tau >= 9.1 && tau < 10.35) e = 1 - smoothstep(9.1, 10.35, tau);
+    /* automatic sliding doors are opened by the guest, never on a private timer */
+    const e = livingState.door;
     const shift = 0.955;
     sh.doorLeft.position.x = -1.36 - shift * e;
     sh.doorRight.position.x = -0.44 + shift * e;
-    // sensor LED goes red -> mint when someone triggers the door
-    tmpColor.copy(doorLedColorClosed).lerp(doorLedColorOpen, smoothstep(5.82, 6.0, tau) * (tau < 10.36 ? 1 : 0));
+    tmpColor.copy(doorLedColorClosed).lerp(doorLedColorOpen, e);
     sh.doorLedMat.color.copy(tmpColor);
     if (sh.doorLedGlow) {
       sh.doorLedGlow.material.color.copy(tmpColor).multiplyScalar(0.7);
@@ -380,7 +397,13 @@ export function buildWorld({ scene, camera, renderer, gradePass, bloomPass }) {
     }
 
     /* distant corner traffic signal */
-    const phase = signalPhase(t);
+    const basePhase = signalPhase(t);
+    const hold = livingState.trafficHold;
+    const phase = {
+      green: basePhase.green * (1 - hold),
+      amber: basePhase.amber * (1 - hold),
+      red: basePhase.red * (1 - hold) + hold,
+    };
     if (street.handles.signal) {
       for (const lamp of street.handles.signal.lamps) {
         const level = phase[lamp.name] ?? 0;
@@ -423,5 +446,24 @@ export function buildWorld({ scene, camera, renderer, gradePass, bloomPass }) {
     optimizeStats,
     time,
     sky,
+    living: {
+      get state() {
+        return {
+          ...livingState,
+          stepCounter: liveStepCounter,
+          stepSurface: liveStepSurface,
+          stepStrength: liveStepStrength,
+        };
+      },
+      get steamActivity() {
+        return steamActivity;
+      },
+      trigger(delay = 0) {
+        return livingDirector.trigger(lastUpdateTime, { delay });
+      },
+      get nextStart() {
+        return livingDirector.nextStartAfter(lastUpdateTime);
+      },
+    },
   };
 }

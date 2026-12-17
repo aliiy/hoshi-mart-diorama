@@ -50,8 +50,130 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+#scene-hint {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: rgba(226, 237, 250, 0.74);
+  background: rgba(7, 14, 28, 0.28);
+  box-shadow: 0 0 0 1px rgba(190, 217, 246, 0.1);
+  backdrop-filter: blur(8px);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 0 1px 10px rgba(2, 7, 18, 0.9);
+  transition: opacity 900ms ease, transform 900ms ease;
+  animation: hint-settle 900ms ease 10s forwards;
+}
+
+#sound-toggle {
+  position: fixed;
+  z-index: 6;
+  right: max(22px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 7px 11px 7px 9px;
+  border: 1px solid rgba(198, 221, 247, 0.18);
+  border-radius: 999px;
+  color: rgba(226, 237, 250, 0.76);
+  background: rgba(7, 14, 28, 0.46);
+  box-shadow: 0 8px 28px rgba(0, 5, 18, 0.22), inset 0 1px rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(10px);
+  font: 600 12px/1 "Yu Gothic", "Noto Sans SC", sans-serif;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 500ms ease, transform 500ms ease, color 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+
+#sound-toggle svg {
+  width: 18px;
+  height: 18px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#sound-toggle svg path:first-child {
+  fill: currentColor;
+  stroke: none;
+}
+
+#sound-toggle .sound-wave {
+  opacity: 0.34;
+  transition: opacity 180ms ease;
+}
+
+#sound-toggle[aria-pressed="true"] {
+  color: #d9f6f2;
+  border-color: rgba(142, 228, 214, 0.42);
+  background: rgba(12, 40, 49, 0.62);
+}
+
+#sound-toggle[aria-pressed="true"] .sound-wave {
+  opacity: 1;
+}
+
+#sound-toggle:hover,
+#sound-toggle:focus-visible {
+  color: #f2fbff;
+  border-color: rgba(195, 225, 250, 0.46);
+  outline: none;
+}
+
+body.has-interacted #sound-toggle {
+  opacity: 0.82;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+body.has-interacted #scene-hint {
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  animation: none;
+}
+
+@keyframes hint-settle {
+  to {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
+@media (max-width: 640px) {
+  #scene-hint {
+    bottom: max(68px, calc(env(safe-area-inset-bottom) + 58px));
+    font-size: 11px;
+    letter-spacing: 0.04em;
+  }
+
+  #sound-toggle {
+    min-height: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   #stage {
     scroll-behavior: auto;
+  }
+
+  #scene-hint,
+  #sound-toggle {
+    animation: none;
+    transition-duration: 0.01ms;
   }
 }

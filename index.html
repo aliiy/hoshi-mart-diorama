@@ -9,6 +9,15 @@
   </head>
   <body>
     <div id="stage" aria-label="雨夜日式便利店街角三维微缩场景，可拖拽旋转与缩放"></div>
+    <div id="scene-hint" role="status" aria-live="polite">拖动观看 · T 切换时间 · M 开启声音</div>
+    <button id="sound-toggle" type="button" tabindex="-1" aria-label="开启环境声" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 10v4h3l4 3V7L7 10H4Z" />
+        <path class="sound-wave sound-wave-one" d="M15 9.2a4 4 0 0 1 0 5.6" />
+        <path class="sound-wave sound-wave-two" d="M17.7 6.6a7.6 7.6 0 0 1 0 10.8" />
+      </svg>
+      <span>环境声</span>
+    </button>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

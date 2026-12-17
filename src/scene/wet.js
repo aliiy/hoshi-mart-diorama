@@ -381,11 +381,13 @@ function createRainLayer({ count, seed, lenMin, lenMax, speedMin, speedMax, opac
       uWind: { value: new THREE.Vector3(wind[0], 0, wind[1]) },
       uColor: { value: new THREE.Color(color).multiplyScalar(1.15) },
       uOpacity: { value: opacity },
+      uGust: { value: 0 },
       uHeight: { value: height },
     },
     vertexShader: /* glsl */ `
       uniform float uTime;
       uniform vec3 uWind;
+      uniform float uGust;
       uniform float uHeight;
       attribute vec3 aBase;
       attribute float aEnd;
@@ -399,7 +401,7 @@ function createRainLayer({ count, seed, lenMin, lenMax, speedMin, speedMax, opac
         vec3 dir = normalize(vec3(uWind.x, -1.0, uWind.z));
         float len = aLen * (0.8 + 0.45 * aSeed);
         vec3 p = vec3(aBase.x + uWind.x * y, y, aBase.z + uWind.z * y) + dir * len * aEnd;
-        vAlpha = (1.0 - aEnd * 0.82) * (0.42 + 0.58 * aSeed);
+        vAlpha = (1.0 - aEnd * 0.82) * (0.42 + 0.58 * aSeed) * (1.0 + 0.38 * uGust);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
       }
     `,
@@ -449,6 +451,8 @@ export function createRain(scene) {
   scene.add(far, near);
   const nearOpacity = near.material.uniforms.uOpacity.value;
   const farOpacity = far.material.uniforms.uOpacity.value;
+  const nearWind = [0.085, 0.032];
+  const farWind = [0.06, 0.024];
   return {
     update(t) {
       near.material.uniforms.uTime.value = t;
@@ -460,6 +464,21 @@ export function createRain(scene) {
       far.material.uniforms.uOpacity.value = farOpacity * a;
       near.visible = a > 0.002;
       far.visible = a > 0.002;
+    },
+    setGust(amount) {
+      const g = clamp(amount, 0, 1);
+      near.material.uniforms.uGust.value = g;
+      far.material.uniforms.uGust.value = g;
+      near.material.uniforms.uWind.value.set(
+        nearWind[0] + g * 0.15,
+        0,
+        nearWind[1] - g * 0.105,
+      );
+      far.material.uniforms.uWind.value.set(
+        farWind[0] + g * 0.1,
+        0,
+        farWind[1] - g * 0.075,
+      );
     },
   };
 }
@@ -810,10 +829,12 @@ export function createSteam(scene, emitters, pointScale = 800) {
       uPointScale: { value: pointScale },
       uMap: { value: steamTexture() },
       uColor: { value: new THREE.Color(0xfff0d6) },
+      uActivity: { value: 1 },
     },
     vertexShader: /* glsl */ `
       uniform float uTime;
       uniform float uPointScale;
+      uniform float uActivity;
       attribute float aSeed;
       attribute float aPhase;
       attribute float aSize;
@@ -826,7 +847,7 @@ export function createSteam(scene, emitters, pointScale = 800) {
         p.z += cos(ph * 4.1 + aSeed * 17.0) * 0.055 * ph;
         p.y += rise;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        float sz = aSize * (0.45 + ph * 1.35);
+        float sz = aSize * (0.45 + ph * 1.35) * mix(1.0, 1.16, uActivity);
         gl_PointSize = sz * uPointScale / max(0.4, -mv.z);
         vAlpha = smoothstep(0.0, 0.14, ph) * (1.0 - smoothstep(0.5, 1.0, ph));
         gl_Position = projectionMatrix * mv;
@@ -835,10 +856,11 @@ export function createSteam(scene, emitters, pointScale = 800) {
     fragmentShader: /* glsl */ `
       uniform sampler2D uMap;
       uniform vec3 uColor;
+      uniform float uActivity;
       varying float vAlpha;
       void main() {
         float a = texture2D(uMap, gl_PointCoord).a;
-        gl_FragColor = vec4(uColor, a * vAlpha * 0.45);
+        gl_FragColor = vec4(uColor, a * vAlpha * mix(0.45, 0.76, uActivity));
       }
     `,
   });
@@ -850,6 +872,9 @@ export function createSteam(scene, emitters, pointScale = 800) {
     update(t, ps) {
       mat.uniforms.uTime.value = t;
       if (ps) mat.uniforms.uPointScale.value = ps;
+    },
+    setActivity(activity) {
+      mat.uniforms.uActivity.value = clamp(activity, 0, 1.35);
     },
   };
 }

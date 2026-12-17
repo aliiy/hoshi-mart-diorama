@@ -9,6 +9,7 @@ import './styles.css';
 import { setMaxAniso, clamp } from './scene/core.js';
 import { buildWorld } from './scene/world.js';
 import { parseTimeInput } from './scene/daylight.js';
+import { createSoundscape } from './audio.js';
 
 const stage = document.getElementById('stage');
 
@@ -146,6 +147,34 @@ composer.addPass(gradePass);
 /* ------------------------------------------------------------------ */
 
 const world = buildWorld({ scene, camera, renderer, gradePass, bloomPass });
+const soundscape = createSoundscape();
+const soundButton = document.getElementById('sound-toggle');
+
+function markInteracted() {
+  document.body.classList.add('has-interacted');
+  soundButton.tabIndex = 0;
+}
+
+function renderSoundState(enabled) {
+  soundButton.setAttribute('aria-pressed', String(enabled));
+  soundButton.setAttribute('aria-label', enabled ? '关闭环境声' : '开启环境声');
+  document.body.classList.toggle('sound-on', enabled);
+}
+
+async function toggleSound() {
+  try {
+    const enabled = await soundscape.toggle();
+    renderSoundState(enabled);
+  } catch (error) {
+    console.warn('Ambient sound is unavailable:', error);
+  }
+}
+
+soundButton.addEventListener('click', () => {
+  markInteracted();
+  void toggleSound();
+});
+window.addEventListener('pointerdown', markInteracted, { capture: true, once: true });
 
 // Optional initial time via URL, e.g. ?time=day or ?time=18:30
 const initialTime = parseTimeInput(new URLSearchParams(window.location.search).get('time'));
@@ -201,6 +230,7 @@ controls.addEventListener('start', () => {
 });
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  markInteracted();
   if (e.key === 'r' || e.key === 'R' || e.key === 'Home') {
     goHome();
     return;
@@ -219,6 +249,8 @@ window.addEventListener('keydown', (e) => {
     t.nudge(-0.5);
   } else if (e.key === 'a' || e.key === 'A') {
     if (!e.repeat) t.toggleAuto();
+  } else if (e.key === 'm' || e.key === 'M') {
+    if (!e.repeat) void toggleSound();
   }
 });
 renderer.domElement.addEventListener('dblclick', goHome);
@@ -248,6 +280,7 @@ function animate(now) {
 
   controls.update();
   world.update(t, dt);
+  soundscape.update(t, world.living.state, world.time.state.rain);
   gradePass.uniforms.uTime.value = t;
   composer.render(dt);
   frame++;
@@ -264,6 +297,9 @@ window.__diorama = {
   bloomPass,
   world,
   goHome,
+  get audio() {
+    return { state: soundscape.state, enabled: soundscape.enabled };
+  },
   setTime(value, opts = {}) {
     const hour = typeof value === 'number' ? value : parseTimeInput(value);
     if (hour === null) return false;
