@@ -1,0 +1,23 @@
+{
+  "name": "hoshi-mart-rainy-corner",
+  "version": "1.0.0",
+  "description": "A toon-shaded Japanese convenience-store corner diorama with rain, planar puddle reflections and a smooth time-of-day cycle.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "verify": "node scripts/verify.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.55.0",
+    "vite": "^7.1.7"
+  }
+}
