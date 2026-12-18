@@ -1,11 +1,6 @@
-import {
-  THREE,
-  toon,
-  addRoundedB,
-  addBoxB,
-  addSphere,
-} from './core.js';
+import { THREE, toon } from './core.js';
 import { samplePasserbyMotion } from './living_motion.js';
+import { createWhalechan } from './whalechan.js';
 
 // Kept local to avoid depending on helper default details for the few bespoke parts.
 const TAU = Math.PI * 2;
@@ -60,7 +55,39 @@ function makeUmbrella() {
   ribs.renderOrder = 8;
   canopy.add(ribs);
   group.add(canopy);
-  return { group, canopy, canopyMat, rimMat };
+
+  // A separate slim silhouette replaces the open canopy as soon as it is folded.
+  const folded = new THREE.Group();
+  folded.name = 'passerby_folded_umbrella';
+  const foldedMat = new THREE.MeshBasicMaterial({
+    color: 0x9fcddd,
+    transparent: true,
+    opacity: 0.68,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  const fabric = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.072, 0.78, 9), foldedMat);
+  fabric.position.y = 0.43;
+  fabric.renderOrder = 7;
+  folded.add(fabric);
+  const closedShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.94, 7), shaftMat);
+  closedShaft.position.y = 0.44;
+  folded.add(closedShaft);
+  const bandMat = new THREE.MeshBasicMaterial({ color: 0xf3d08a, transparent: true, opacity: 0.86, toneMapped: false });
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.012, 6, 16), bandMat);
+  band.rotation.x = Math.PI / 2;
+  band.position.y = 0.31;
+  folded.add(band);
+  const foldedHook = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.012, 7, 14, Math.PI), shaftMat);
+  foldedHook.position.set(0.058, 0.02, 0);
+  foldedHook.rotation.z = Math.PI;
+  folded.add(foldedHook);
+  folded.position.set(0.4, 0.64, 0.03);
+  folded.rotation.z = 0.18;
+  folded.visible = false;
+
+  return { group, canopy, canopyMat, rimMat, ribs, folded };
 }
 
 function createWetTrace(scene) {
@@ -131,96 +158,27 @@ export function createPasserby(scene) {
   root.name = 'living_passerby';
   root.visible = false;
   scene.add(root);
-  const rig = new THREE.Group();
+
+  const whale = createWhalechan();
+  const {
+    rig,
+    head,
+    armLeft,
+    armRight,
+    legLeft,
+    legRight,
+    tail,
+    flukeLeft,
+    flukeRight,
+    finLeft,
+    finRight,
+    paperBag,
+  } = whale;
   root.add(rig);
-
-  const coatMat = toon('#e66f62', { unique: true, emissiveMix: 0.16 });
-  const scarfMat = toon('#f6d38a', { unique: true, emissiveMix: 0.18 });
-  const bagMat = toon('#f0cf86', { unique: true, emissiveMix: 0.16 });
-  const hairMat = toon('#263142', { unique: true, emissiveMix: 0.1 });
-  const skinMat = toon('#f1c8aa', { unique: true, emissiveMix: 0.14 });
-  const trousersMat = toon('#283a53', { unique: true, emissiveMix: 0.1 });
-  const bootMat = toon('#17283b', { unique: true, emissiveMix: 0.08 });
-
-  addRoundedB(rig, 0.56, 0.68, 0.34, 0.16, coatMat, 0, 0.62, 0, {
-    hull: true,
-    hullT: 0.025,
-    segments: 3,
-  });
-  // A short flared hem gives the silhouette a coat rather than a capsule.
-  addRoundedB(rig, 0.62, 0.22, 0.37, 0.12, coatMat, 0, 0.57, -0.01, { hull: false, segments: 2 });
-
-  const head = new THREE.Group();
-  head.position.set(0, 1.45, 0);
-  rig.add(head);
-  addSphere(head, 0.225, skinMat, 0, 0, 0.055, { ws: 18, hs: 12, hull: false });
-  addSphere(head, 0.245, hairMat, 0, 0.065, -0.055, { ws: 18, hs: 12, hull: false, scale: [1.04, 0.92, 0.88] });
-  addSphere(head, 0.12, hairMat, -0.16, 0.09, -0.06, { ws: 12, hs: 8, hull: false, scale: [0.72, 1.0, 0.82] });
-  addSphere(head, 0.12, hairMat, 0.16, 0.09, -0.06, { ws: 12, hs: 8, hull: false, scale: [0.72, 1.0, 0.82] });
-  const inkMat = toon('#142236', { unique: true, emissiveMix: 0.05 });
-  addSphere(head, 0.025, inkMat, -0.075, 0.01, 0.252, { ws: 8, hs: 6, hull: false });
-  addSphere(head, 0.025, inkMat, 0.075, 0.01, 0.252, { ws: 8, hs: 6, hull: false });
-  addSphere(head, 0.04, toon('#df8f87', { unique: true, emissiveMix: 0.12 }), -0.14, -0.055, 0.23, {
-    ws: 8,
-    hs: 6,
-    hull: false,
-    scale: [1, 0.5, 0.3],
-  });
-  addSphere(head, 0.04, toon('#df8f87', { unique: true, emissiveMix: 0.12 }), 0.14, -0.055, 0.23, {
-    ws: 8,
-    hs: 6,
-    hull: false,
-    scale: [1, 0.5, 0.3],
-  });
-
-  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.055, 7, 18), scarfMat);
-  scarf.rotation.x = Math.PI / 2;
-  scarf.position.set(0, 1.23, 0.01);
-  rig.add(scarf);
-  addRoundedB(rig, 0.12, 0.32, 0.09, 0.035, scarfMat, -0.12, 0.95, 0.18, { hull: false, segments: 2 });
-
-  const makeLeg = (x) => {
-    const pivot = new THREE.Group();
-    pivot.position.set(x, 0.64, 0);
-    rig.add(pivot);
-    addRoundedB(pivot, 0.18, 0.5, 0.2, 0.07, trousersMat, 0, -0.61, 0, { hull: true, hullT: 0.02, segments: 2 });
-    addRoundedB(pivot, 0.21, 0.15, 0.31, 0.065, bootMat, 0, -0.66, 0.055, { hull: true, hullT: 0.018, segments: 2 });
-    return pivot;
-  };
-  const legLeft = makeLeg(-0.155);
-  const legRight = makeLeg(0.155);
-
-  const makeArm = (x) => {
-    const pivot = new THREE.Group();
-    pivot.position.set(x, 1.16, 0);
-    rig.add(pivot);
-    addRoundedB(pivot, 0.18, 0.52, 0.2, 0.075, coatMat, 0, -0.5, 0, { hull: true, hullT: 0.02, segments: 2 });
-    addSphere(pivot, 0.105, skinMat, 0, -0.55, 0.01, { ws: 12, hs: 8, hull: false });
-    return pivot;
-  };
-  const armLeft = makeArm(-0.355);
-  const armRight = makeArm(0.355);
-  armRight.rotation.x = -0.22;
-
-  const paperBag = new THREE.Group();
-  paperBag.name = 'passerby_paper_bag';
-  paperBag.position.set(-0.43, 0.54, 0.08);
-  rig.add(paperBag);
-  addRoundedB(paperBag, 0.27, 0.31, 0.14, 0.035, bagMat, 0, 0.02, 0, { hull: true, hullT: 0.018, segments: 2 });
-  addBoxB(paperBag, 0.055, 0.16, 0.012, toon('#f7ead0', { unique: true, emissiveMix: 0.16 }), 0, 0.18, 0.078, { hull: false });
-  const handleMat = toon('#a77450', { unique: true, emissiveMix: 0.08 });
-  const handleGeo = new THREE.TorusGeometry(0.075, 0.011, 6, 14, Math.PI);
-  const handleA = new THREE.Mesh(handleGeo, handleMat);
-  handleA.position.set(-0.055, 0.33, 0);
-  paperBag.add(handleA);
-  const handleB = handleA.clone();
-  handleB.position.x = 0.055;
-  paperBag.add(handleB);
-  paperBag.visible = false;
 
   const umbrella = makeUmbrella();
   umbrella.group.position.x = 0.43;
-  rig.add(umbrella.group);
+  rig.add(umbrella.group, umbrella.folded);
 
   const wetTrace = createWetTrace(scene);
   const walk = {
@@ -233,19 +191,10 @@ export function createPasserby(scene) {
     visible: false,
   };
 
-  const setMaterialColor = (mat, hex) => {
-    const c = new THREE.Color(hex);
-    mat.color.copy(c);
-    mat.emissive.copy(c).multiplyScalar(mat.userData.emissiveMix ?? 0.14);
-  };
-
   const applyVariant = (variant, index) => {
     if (!variant || walk.variantIndex === index) return;
     walk.variantIndex = index;
-    setMaterialColor(coatMat, variant.coat);
-    setMaterialColor(scarfMat, variant.scarf);
-    setMaterialColor(bagMat, variant.bag);
-    setMaterialColor(hairMat, variant.hair);
+    whale.setBagColor(variant.bag);
   };
 
   const angularDifference = (to, from) => {
@@ -278,17 +227,41 @@ export function createPasserby(scene) {
       const stride = Math.sin(walk.phase) * 0.5 * motion.walking;
       legLeft.rotation.x = stride;
       legRight.rotation.x = -stride;
-      armLeft.rotation.x = -stride * 0.58;
-      armRight.rotation.x = -0.22 + Math.sin(walk.phase + Math.PI) * 0.05 * motion.walking;
-      rig.position.y = Math.abs(Math.sin(walk.phase)) * 0.032 * motion.walking;
+      armLeft.rotation.x = -stride * 0.58 - motion.reach * 1.2;
+      armRight.rotation.x = -0.16 + Math.sin(walk.phase + Math.PI) * 0.05 * motion.walking;
+      rig.position.y = Math.abs(Math.sin(walk.phase)) * 0.034 * motion.walking;
+      rig.rotation.x = motion.reach * 0.055;
       rig.rotation.z = Math.sin(walk.phase * 0.5) * 0.018 * motion.walking;
+      head.rotation.x = motion.reach * 0.09;
+      head.rotation.z = Math.sin(walk.phase * 0.5) * 0.018 * motion.walking;
 
+      // Fin ears, curly tips and the whale tail keep moving even while she pauses.
+      const finFlutter = Math.sin(time * 3.4) * 0.045 + Math.sin(walk.phase) * 0.035 * motion.walking;
+      finLeft.rotation.z = -finFlutter;
+      finRight.rotation.z = finFlutter;
+      tail.rotation.y = Math.sin(walk.phase * 0.8) * 0.2 * motion.walking + Math.sin(time * 2.15) * 0.07;
+      tail.rotation.x = 0.06 + Math.sin(time * 1.7 + 0.5) * 0.035 + motion.reach * 0.06;
+      flukeLeft.rotation.z = 0.1 + Math.sin(time * 2.15 + 0.4) * 0.09;
+      flukeRight.rotation.z = -0.1 - Math.sin(time * 2.15 + 0.4) * 0.09;
+
+      const openTarget = wetness > 0.035 ? motion.umbrellaOpen : 0;
+      const openAmount = Math.max(0, Math.min(1, openTarget));
+      umbrella.group.visible = openAmount > 0.025;
       const gustLean = 0.035 + state.gust * 0.12;
-      umbrella.group.rotation.z = -gustLean + Math.sin(time * 4.2) * 0.012 * state.gust;
+      umbrella.group.position.y = -(1 - openAmount) * 0.2;
+      umbrella.group.rotation.z = -gustLean + Math.sin(time * 4.2) * 0.012 * state.gust - (1 - openAmount) * 0.08;
       umbrella.group.rotation.x = Math.sin(time * 3.1 + 0.6) * 0.01 * state.gust;
-      const canopyVisible = wetness > 0.035;
-      umbrella.canopy.visible = canopyVisible;
-      umbrella.canopyMat.opacity = 0.12 + Math.min(1, wetness) * 0.1;
+      umbrella.canopy.visible = openAmount > 0.025;
+      umbrella.canopy.scale.set(0.82 + openAmount * 0.18, 1, 0.82 + openAmount * 0.18);
+      umbrella.canopyMat.opacity = (0.12 + Math.min(1, wetness) * 0.1) * openAmount;
+      umbrella.rimMat.opacity = 0.52 * openAmount;
+      umbrella.ribs.material.opacity = 0.34 * openAmount;
+
+      umbrella.folded.visible = openAmount < 0.98;
+      const foldedAmount = 1 - openAmount;
+      umbrella.folded.scale.setScalar(0.72 + foldedAmount * 0.28);
+      umbrella.folded.rotation.z = 0.16 + foldedAmount * 0.06 + Math.sin(walk.phase) * 0.025 * motion.walking;
+      umbrella.folded.rotation.x = -0.08 + Math.sin(walk.phase * 0.5) * 0.025 * motion.walking;
 
       paperBag.visible = motion.bag > 0.015;
       paperBag.scale.setScalar(Math.max(0.001, motion.bag));

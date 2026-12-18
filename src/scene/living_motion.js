@@ -5,15 +5,20 @@ const smooth = (a, b, x) => {
 };
 
 const PATH = [
-  { p: 0.0, x: 5.05, z: 9.15, walking: 1, inside: false },
-  { p: 0.12, x: 2.0, z: 8.78, walking: 1, inside: false },
-  { p: 0.34, x: 2.0, z: 3.22, walking: 1, inside: false },
-  { p: 0.54, x: -0.9, z: 0.78, walking: 1, inside: false },
-  { p: 0.63, x: -0.9, z: -0.55, walking: 0, inside: true },
-  { p: 0.74, x: -0.9, z: -0.55, walking: 0, inside: true },
-  { p: 0.85, x: -0.9, z: 0.86, walking: 1, inside: false },
-  { p: 0.94, x: -3.5, z: 2.7, walking: 1, inside: false },
-  { p: 1.0, x: -4.85, z: 3.15, walking: 1, inside: false },
+  { p: 0.0, x: 4.6, z: 9.15, walking: 1 },
+  { p: 0.05, x: 2.0, z: 8.78, walking: 1 },
+  { p: 0.15, x: 2.0, z: 3.22, walking: 1 },
+  { p: 0.24, x: -0.9, z: 0.78, walking: 1 },
+  { p: 0.29, x: -0.9, z: 0.08, walking: 1 },
+  { p: 0.36, x: -0.8, z: -0.66, walking: 1 },
+  { p: 0.48, x: 1.23, z: -1.08, walking: 0 },
+  { p: 0.6, x: 1.25, z: -1.08, walking: 0 },
+  { p: 0.7, x: -0.9, z: -0.15, walking: 1 },
+  { p: 0.745, x: -0.9, z: 0.82, walking: 1 },
+  { p: 0.82, x: -0.9, z: 3.12, walking: 1 },
+  { p: 0.89, x: 1.85, z: 3.22, walking: 1 },
+  { p: 0.95, x: 1.85, z: 5.9, walking: 1 },
+  { p: 1.0, x: 1.85, z: 8.82, walking: 1 },
 ];
 
 /** Sample the authored, collision-free path in normalized event time. */
@@ -23,11 +28,14 @@ export function samplePasserbyMotion(progress, variant = {}) {
   const detour = variant.detour ?? 0;
   const points = PATH.map((node, index) => ({
     ...node,
-    x: node.x + side * (index < 5 ? 1 : index < 7 ? (index === 6 ? 0.25 : 0) : 1),
+    x: node.x + side * (index <= 4 || index >= 9 ? 1 : 0),
     z: node.z,
   }));
   points[3].x += detour * 0.35;
-  points[6].x += detour * 0.25;
+  points[4].x += detour * 0.2;
+  points[8].x += detour * 0.15;
+  points[9].x += detour * 0.1;
+  points[12].x += detour * 0.08;
 
   let segment = points.length - 2;
   for (let i = 0; i < points.length - 1; i++) {
@@ -58,7 +66,9 @@ export function samplePasserbyMotion(progress, variant = {}) {
     z: a.z + dz * k,
     yaw,
     walking: a.walking + (b.walking - a.walking) * k,
-    inside: a.inside || b.inside,
-    bag: smooth(0.64, 0.69, p),
+    inside: p >= 0.29 && p < 0.745,
+    umbrellaOpen: 1 - smooth(0.235, 0.285, p) * (1 - smooth(0.75, 0.81, p)),
+    reach: smooth(0.485, 0.51, p) * (1 - smooth(0.58, 0.605, p)),
+    bag: smooth(0.56, 0.595, p),
   };
 }

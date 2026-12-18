@@ -102,7 +102,7 @@ const closedAgain = await page
       return l && l.position.x > -1.4;
     },
     null,
-    { timeout: 14000, polling: 80 },
+    { timeout: 24000, polling: 80 },
   )
   .then(() => true)
   .catch(() => false);

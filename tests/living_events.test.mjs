@@ -26,7 +26,7 @@ test('the door opens for the shop visit and closes after the guest leaves', () =
   assert.ok(entering.door > 0.95, `expected an open door, received ${entering.door}`);
   const inside = director.snapshot(30);
   assert.ok(inside.interiorFocus > 0.9);
-  const afterLeaving = director.snapshot(36);
+  const afterLeaving = director.snapshot(45.5);
   assert.equal(afterLeaving.door, 0);
 });
 
@@ -74,9 +74,12 @@ test('the same seed produces the same guest variations', () => {
 
 test('a manually triggered visit suppresses an overlapping scheduled visit and settles to idle', () => {
   const director = createLivingDirector({ seed: 73 });
-  director.trigger(3);
-  assert.equal(director.snapshot(8).phase, 'active');
-  const quietAgain = director.snapshot(3 + 19.5 + 5 + 0.25);
+  const triggered = director.trigger(3);
+  assert.equal(triggered.variant.hasGust, true);
+  const crossing = director.snapshot(8);
+  assert.equal(crossing.phase, 'active');
+  assert.ok(crossing.gust > 0.9);
+  const quietAgain = director.snapshot(3 + 36 + 5 + 0.25);
   assert.equal(quietAgain.phase, 'idle');
   assert.equal(quietAgain.eventIndex, -1);
 });

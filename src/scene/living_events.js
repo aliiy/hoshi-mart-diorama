@@ -14,10 +14,7 @@ function seededRandom(seed) {
   };
 }
 
-const COATS = ['#e66f62', '#4c9ba2', '#d7a348', '#796aa5', '#32837a'];
-const SCARVES = ['#f6d38a', '#f1ecdf', '#ee8c77', '#9ed7ce'];
 const BAGS = ['#f0cf86', '#f2e5c7', '#dc8e6d', '#8fc5b5'];
-const HAIRS = ['#263142', '#3b2c35', '#523c31'];
 
 /**
  * A small, time-addressable director for the quiet moments in the street.
@@ -26,10 +23,10 @@ const HAIRS = ['#263142', '#3b2c35', '#523c31'];
 export function createLivingDirector(options = {}) {
   const seed = options.seed ?? 20261217;
   const firstStart = options.firstStart ?? 16;
-  const interval = options.interval ?? 60;
-  const jitter = options.jitter ?? 6;
+  const interval = options.interval ?? 68;
+  const jitter = options.jitter ?? 3;
   const lead = options.lead ?? 4;
-  const duration = options.duration ?? 19.5;
+  const duration = options.duration ?? 36;
   const afterglow = options.afterglowDuration ?? 5;
   let manual = null;
   let manualBlockedUntil = -Infinity;
@@ -40,10 +37,7 @@ export function createLivingDirector(options = {}) {
     const rnd = seededRandom(seed ^ Math.imul(index + 1, 0x9e3779b1));
     const pick = (list, offset = 0) => list[(Math.floor(rnd() * list.length) + offset) % list.length];
     return {
-      coat: index === 0 ? COATS[0] : pick(COATS),
-      scarf: index === 0 ? SCARVES[0] : pick(SCARVES),
       bag: index === 0 ? BAGS[0] : pick(BAGS),
-      hair: index === 0 ? HAIRS[0] : pick(HAIRS),
       side: index === 0 ? -0.07 : (rnd() - 0.5) * 0.42,
       detour: index === 0 ? 0 : (rnd() - 0.5) * 0.26,
       hasGust: index === 0 || rnd() > 0.22,
@@ -112,9 +106,11 @@ export function createLivingDirector(options = {}) {
     } else if (time <= end) {
       phase = 'active';
       eventProgress = clamp((time - start) / duration, 0, 1);
-      door = smoothstep(0.48, 0.56, eventProgress) * (1 - smoothstep(0.9, 0.96, eventProgress));
-      trafficHold = smoothstep(0.08, 0.14, eventProgress) * (1 - smoothstep(0.34, 0.42, eventProgress));
-      interiorFocus = smoothstep(0.54, 0.61, eventProgress) * (1 - smoothstep(0.8, 0.9, eventProgress));
+      door = smoothstep(0.225, 0.285, eventProgress) * (1 - smoothstep(0.73, 0.78, eventProgress));
+      const firstHold = smoothstep(0.035, 0.05, eventProgress) * (1 - smoothstep(0.15, 0.19, eventProgress));
+      const secondHold = smoothstep(0.875, 0.895, eventProgress) * (1 - smoothstep(0.985, 0.999, eventProgress));
+      trafficHold = Math.max(firstHold, secondHold);
+      interiorFocus = smoothstep(0.285, 0.35, eventProgress) * (1 - smoothstep(0.7, 0.78, eventProgress));
       gust = variant.hasGust
         ? Math.max(0, 1 - smoothstep(start + 4, start + 11, time)) * smoothstep(cueStart, cueStart + 3, time)
         : cue * 0.3;
@@ -149,7 +145,7 @@ export function createLivingDirector(options = {}) {
       cueStart: Math.min(start, at + Math.min(delay, 2)),
       end: start + duration,
       afterEnd: start + duration + afterglow,
-      variant: variantFor(index),
+      variant: { ...variantFor(index), hasGust: true },
     };
     manualBlockedUntil = Math.max(manualBlockedUntil, manual.afterEnd);
     return { ...manual };
